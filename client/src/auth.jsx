@@ -30,7 +30,10 @@ export function AuthProvider({ children }) {
 
   // Check for new messages on login and every minute after.
   useEffect(() => {
-    if (!user) return setUnread(0);
+    if (!user) {
+      setUnread(0);
+      return;
+    }
     refreshUnread();
     const t = setInterval(refreshUnread, 60000);
     return () => clearInterval(t);

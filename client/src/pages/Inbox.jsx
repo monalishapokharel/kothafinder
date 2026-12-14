@@ -35,13 +35,20 @@ export default function Inbox() {
 
   // Check for new messages every 15 seconds while a conversation is open.
   useEffect(() => {
-    if (!open) return setThread(null);
+    if (!open) {
+      setThread(null);
+      return;
+    }
     loadThread().then(loadThreads);
     const t = setInterval(loadThread, 15000);
     return () => clearInterval(t);
   }, [listingId, withId]);
 
-  useEffect(() => bottom.current?.scrollIntoView({ block: "end" }), [thread?.messages.length]);
+  // Braces matter: newer Chrome returns a Promise from scrollIntoView, and React
+  // would treat a returned value as a cleanup function and crash.
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ block: "end" });
+  }, [thread?.messages.length]);
 
   async function send(e) {
     e.preventDefault();

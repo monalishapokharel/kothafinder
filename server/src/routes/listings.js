@@ -53,7 +53,13 @@ const ORDER = {
 // Builds the Prisma where clause for public search (approved listings only).
 export function searchWhere(q) {
   const where = { status: "approved" };
-  if (q.area) where.area = { contains: q.area, mode: "insensitive" };
+  // "Kathmandu" or "Lalitpur" is in the address, not the area (e.g. "Lazimpat"), so match both.
+  if (q.area) {
+    where.OR = [
+      { area: { contains: q.area, mode: "insensitive" } },
+      { address: { contains: q.area, mode: "insensitive" } },
+    ];
+  }
   if (q.type) where.type = q.type;
   if (q.minRent != null || q.maxRent != null) {
     where.rentNpr = {};

@@ -174,7 +174,10 @@ describe("GET /api/listings (search)", () => {
     const args = db.listing.findMany.mock.calls[0][0];
     expect(args.where).toEqual({
       status: "approved",
-      area: { contains: "jhamsi", mode: "insensitive" },
+      OR: [
+        { area: { contains: "jhamsi", mode: "insensitive" } },
+        { address: { contains: "jhamsi", mode: "insensitive" } },
+      ],
       type: "room",
       rentNpr: { gte: 5000, lte: 20000 },
       AND: [{ facilities: { some: { facilityId: 1 } } }, { facilities: { some: { facilityId: 3 } } }],

@@ -90,6 +90,12 @@ cd server
 npm test
 ```
 
+Unit and route tests run with a mocked database. `tests/e2e.flow.test.js` walks the whole renter, owner and admin flow against a real PostgreSQL database; it runs when `E2E_DATABASE_URL` points to an empty database with the migrations applied:
+
+```bash
+E2E_DATABASE_URL=postgresql://postgres@localhost:5432/kf_e2e npm test
+```
+
 ## API
 
 | Method | Path | Description |
