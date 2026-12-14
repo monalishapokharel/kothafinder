@@ -2,7 +2,7 @@
 
 A room and flat finder for Kathmandu Valley. Owners post rooms, renters search and filter them on a map, and an admin approves listings before they go public.
 
-> Work in progress. Week 1: project setup and deployment.
+> Work in progress. Done: setup and deployment, accounts (sign up, log in, roles). Next: listings.
 
 ## Tech stack
 
@@ -55,6 +55,10 @@ npm test
 | --- | --- | --- |
 | GET | `/api/health` | API is running (does not touch the database) |
 | GET | `/api/health/db` | API can reach PostgreSQL |
+| POST | `/api/auth/signup` | Create a renter or owner account, sets login cookie |
+| POST | `/api/auth/login` | Log in, sets login cookie |
+| POST | `/api/auth/logout` | Clear login cookie |
+| GET | `/api/auth/me` | Current user, or `null` |
 
 ## Deployment
 
@@ -64,7 +68,7 @@ npm test
    - Build command: `npm ci && npm run build` (this generates the Prisma client and runs migrations)
    - Start command: `npm start`
    - Health check path: `/api/health`
-   - Environment: `DATABASE_URL`, `DIRECT_URL`, `NODE_VERSION=22`
+   - Environment: `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `NODE_ENV=production`, `NODE_VERSION=22`
 3. **Vercel**: import the repo and set the root directory to `client`. If your Render URL is not `kothafinder-api.onrender.com`, change it in `client/vercel.json`.
 
 Render's free plan puts the API to sleep when it's idle, so the first request after a quiet spell can take up to a minute.
