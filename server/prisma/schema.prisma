@@ -1,0 +1,29 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  // Node 22.18+ runs the generated .ts files directly (type stripping).
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  renter
+  owner
+  admin
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role     @default(renter)
+  phone        String?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("users")
+}

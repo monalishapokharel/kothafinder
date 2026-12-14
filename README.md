@@ -1,0 +1,70 @@
+# KothaFinder
+
+A room and flat finder for Kathmandu Valley. Owners post rooms, renters search and filter them on a map, and an admin approves listings before they go public.
+
+> Work in progress. Week 1: project setup and deployment.
+
+## Tech stack
+
+| Part | Tools |
+| --- | --- |
+| Frontend | React 19, Vite, Tailwind CSS 4, React Router |
+| Backend | Node.js 22, Express 5, Helmet |
+| Database | PostgreSQL (Neon) with Prisma 7 |
+| Tests | Vitest, Supertest |
+| Hosting | Vercel (client), Render (API), Neon (database) |
+
+```
+kothafinder/
+  client/   React app (Vite)
+  server/   Express API, Prisma schema, tests
+```
+
+The client calls the API at `/api/...` on its own domain. In development Vite forwards these calls to `localhost:4000`. In production a Vercel rewrite forwards them to the Render API. Because of this the API needs no CORS setup, and the login cookie (added in week 2) stays first-party.
+
+## Run it locally
+
+Requirements: Node.js 22.18 or newer, and a Neon database (the free plan is enough).
+
+```bash
+# 1. API
+cd server
+cp .env.example .env        # paste your two Neon connection strings
+npm install                 # also generates the Prisma client
+npm run db:migrate -- --name init
+npm run dev                 # http://localhost:4000/api/health
+
+# 2. Client (in a second terminal)
+cd client
+npm install
+npm run dev                 # http://localhost:5173
+```
+
+When everything is connected, the home page shows **API: ok** and **Database: ok**.
+
+## Tests
+
+```bash
+cd server
+npm test
+```
+
+## API
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/health` | API is running (does not touch the database) |
+| GET | `/api/health/db` | API can reach PostgreSQL |
+
+## Deployment
+
+1. **Neon**: create a project and a database called `kothafinder`. Copy the pooled connection string into `DATABASE_URL` and the direct one into `DIRECT_URL`.
+2. **Render**: create a Web Service from this repo with these settings:
+   - Root directory: `server`
+   - Build command: `npm ci && npm run build` (this generates the Prisma client and runs migrations)
+   - Start command: `npm start`
+   - Health check path: `/api/health`
+   - Environment: `DATABASE_URL`, `DIRECT_URL`, `NODE_VERSION=22`
+3. **Vercel**: import the repo and set the root directory to `client`. If your Render URL is not `kothafinder-api.onrender.com`, change it in `client/vercel.json`.
+
+Render's free plan puts the API to sleep when it's idle, so the first request after a quiet spell can take up to a minute.
