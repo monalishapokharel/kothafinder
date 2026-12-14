@@ -13,6 +13,8 @@ export default function ListingDetail() {
   const [error, setError] = useState("");
   const [active, setActive] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [msgState, setMsgState] = useState("");
 
   useEffect(() => {
     setData(null);
@@ -22,7 +24,26 @@ export default function ListingDetail() {
   if (error) return <p className="mx-auto max-w-5xl p-8">{error}. <Link to="/" className="text-emerald-700 underline">Go home</Link></p>;
   if (!data) return <p className="mx-auto max-w-5xl p-8 text-stone-500">Loading…</p>;
 
-  const { listing: l, canEdit } = data;
+  const { listing: l, canEdit, favourited } = data;
+  const isOwner = user && user.id === l.ownerId;
+
+  async function toggleFavourite() {
+    if (!user) return navigate("/login");
+    await api(`favourites/${l.id}`, { method: favourited ? "DELETE" : "PUT" });
+    setData({ ...data, favourited: !favourited });
+  }
+
+  async function sendMessage(e) {
+    e.preventDefault();
+    setMsgState("sending");
+    try {
+      await api("messages", { method: "POST", body: { listingId: l.id, body: msg } });
+      setMsg("");
+      setMsgState("sent");
+    } catch (err) {
+      setMsgState(err.message);
+    }
+  }
 
   async function setRented(rented) {
     setBusy(true);
@@ -48,7 +69,11 @@ export default function ListingDetail() {
         <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-stone-200 bg-white p-3 text-sm">
           <StatusBadge status={l.status} />
           {l.status === "pending" && <span className="text-stone-600">Only you can see this until an admin approves it.</span>}
-          {l.status === "rejected" && <span className="text-stone-600">Edit the listing to send it for review again.</span>}
+          {l.status === "rejected" && (
+            <span className="text-stone-600">
+              {l.reviewNote && <><b>Reason:</b> {l.reviewNote}. </>}Edit the listing to send it for review again.
+            </span>
+          )}
           <span className="ml-auto flex gap-3">
             {l.status === "approved" && (
               <button disabled={busy} onClick={() => setRented(true)} className="text-emerald-700 hover:underline">Mark as rented</button>
@@ -84,7 +109,15 @@ export default function ListingDetail() {
         </div>
 
         <div>
-          <p className="text-sm text-stone-500">{TYPE_LABEL[l.type]} · {l.area}</p>
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-sm text-stone-500">{TYPE_LABEL[l.type]} · {l.area}</p>
+            {!isOwner && ["approved", "rented"].includes(l.status) && (
+              <button onClick={toggleFavourite} aria-pressed={favourited}
+                className={`rounded-full border px-3 py-1 text-sm ${favourited ? "border-emerald-700 bg-emerald-50 text-emerald-800" : "border-stone-300 bg-white"}`}>
+                {favourited ? "♥ Saved" : "♡ Save"}
+              </button>
+            )}
+          </div>
           <h1 className="mt-1 text-2xl font-semibold">{l.title}</h1>
           <p className="mt-3 text-2xl font-bold text-emerald-700">
             {npr(l.rentNpr)} <span className="text-base font-normal text-stone-500">/ month</span>
@@ -114,6 +147,31 @@ export default function ListingDetail() {
                 <Link to="/login" className="text-emerald-700 underline">Log in</Link> to see the contact number.
               </p>
             ) : null}
+
+            {user && !isOwner && l.status === "approved" && (
+              msgState === "sent" ? (
+                <p className="mt-4 rounded bg-emerald-50 p-3 text-sm text-emerald-800">
+                  Message sent. Replies appear in <Link to={`/inbox?listing=${l.id}&with=${l.ownerId}`} className="underline">Messages</Link>.
+                </p>
+              ) : (
+                <form onSubmit={sendMessage} className="mt-4 space-y-2">
+                  <label htmlFor="msg" className="text-sm font-medium">Message the owner</label>
+                  <textarea id="msg" value={msg} onChange={(e) => setMsg(e.target.value)} required maxLength={2000} rows={3}
+                    placeholder="Namaste! Is this room still available? When can I visit?"
+                    className="w-full rounded-md border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none" />
+                  {msgState && msgState !== "sending" && <p className="text-sm text-red-600">{msgState}</p>}
+                  <button disabled={msgState === "sending"}
+                    className="w-full rounded-md bg-emerald-700 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-60">
+                    {msgState === "sending" ? "Sending…" : "Send message"}
+                  </button>
+                </form>
+              )
+            )}
+            {!user && l.status === "approved" && (
+              <p className="mt-3 text-sm">
+                <Link to="/login" className="text-emerald-700 underline">Log in</Link> to message the owner.
+              </p>
+            )}
           </div>
         </div>
       </div>

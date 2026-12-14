@@ -2,7 +2,7 @@
 
 A room and flat finder for Kathmandu Valley. Owners post rooms, renters search and filter them on a map, and an admin approves listings before they go public.
 
-> Work in progress. Done: setup and deployment, accounts (sign up, log in, roles), listings with photos, search with filters and a map. Next: favourites, messages and admin approval.
+> Work in progress. Done: setup and deployment, accounts (sign up, log in, roles), listings with photos, search with filters and a map, favourites, messages and admin approval. Next: polish, seed data and screenshots.
 
 ## Tech stack
 
@@ -69,6 +69,24 @@ npm test
 | PATCH | `/api/listings/:id` | Edit (goes back to `pending`), or `{ "rented": true/false }` |
 | DELETE | `/api/listings/:id` | Owner or admin deletes |
 | POST | `/api/uploads/sign` | Signature for a direct browser upload to Cloudinary |
+| GET / PUT / DELETE | `/api/favourites[/:listingId]` | List, save or remove saved listings |
+| POST | `/api/messages` | Renter writes to an owner; owner replies to someone who wrote first |
+| GET | `/api/messages/threads` | Conversations, newest first, with unread counts |
+| GET | `/api/messages/thread?listingId=&with=` | One conversation (marks it read) |
+| GET | `/api/messages/unread-count` | Unread messages for the header badge |
+| GET | `/api/admin/stats` | Users, listings and message counts (admin) |
+| GET | `/api/admin/listings?status=` | Review queue (admin) |
+| PATCH | `/api/admin/listings/:id` | Approve, or reject with a note (admin) |
+
+## Making an admin
+
+Admins can't sign up through the app. Create a normal account, then run this in the Neon SQL editor:
+
+```sql
+UPDATE users SET role = 'admin' WHERE email = 'you@example.com';
+```
+
+Log out and in again so the new role is in your login cookie.
 
 ## Deployment
 

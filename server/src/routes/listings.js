@@ -144,7 +144,7 @@ router.get("/", async (req, res) => {
     }),
   ]);
   res.json({
-    listings: listings.map(({ contactPhone, ...l }) => shape({ ...l, owner: undefined })),
+    listings: listings.map(({ contactPhone, reviewNote, ...l }) => shape({ ...l, owner: undefined })),
     total,
     page: q.page,
     pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
@@ -186,7 +186,14 @@ router.get("/:id", async (req, res) => {
   const out = shape(listing);
   // Phone numbers are shown to logged-in users only, to limit scraping.
   if (!viewer) out.contactPhone = null;
-  res.json({ listing: out, canEdit: isOwnerOrAdmin(viewer, listing) });
+  // The review note is only for the owner and admins.
+  if (!isOwnerOrAdmin(viewer, listing)) out.reviewNote = null;
+  const favourited =
+    !!viewer &&
+    !!(await prisma.favourite.findUnique({
+      where: { userId_listingId: { userId: viewer.id, listingId: listing.id } },
+    }));
+  res.json({ listing: out, canEdit: isOwnerOrAdmin(viewer, listing), favourited });
 });
 
 router.patch("/:id", requireAuth, async (req, res) => {
@@ -216,7 +223,7 @@ router.patch("/:id", requireAuth, async (req, res) => {
       prisma.listing.update({
         where: { id: listing.id },
         // An owner's edit goes back to the admin for review.
-        data: { ...fields(d), ...nested(d), ...(req.user.role === "admin" ? {} : { status: "pending" }) },
+        data: { ...fields(d), ...nested(d), ...(req.user.role === "admin" ? {} : { status: "pending", reviewNote: null }) },
         include,
       }),
     ]);

@@ -16,16 +16,31 @@ async function api(path, body) {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [unread, setUnread] = useState(0);
 
   useEffect(() => {
     api("me").then((d) => setUser(d.user)).catch(() => {}).finally(() => setLoading(false));
   }, []);
 
+  const refreshUnread = () =>
+    fetch("/api/messages/unread-count")
+      .then((r) => (r.ok ? r.json() : { count: 0 }))
+      .then((d) => setUnread(d.count))
+      .catch(() => {});
+
+  // Check for new messages on login and every minute after.
+  useEffect(() => {
+    if (!user) return setUnread(0);
+    refreshUnread();
+    const t = setInterval(refreshUnread, 60000);
+    return () => clearInterval(t);
+  }, [user?.id]);
+
   const login = async (creds) => setUser((await api("login", creds)).user);
   const signup = async (form) => setUser((await api("signup", form)).user);
   const logout = async () => { await api("logout", {}); setUser(null); };
 
-  return <AuthContext value={{ user, loading, login, signup, logout }}>{children}</AuthContext>;
+  return <AuthContext value={{ user, loading, login, signup, logout, unread, refreshUnread }}>{children}</AuthContext>;
 }
 
 export const useAuth = () => useContext(AuthContext);

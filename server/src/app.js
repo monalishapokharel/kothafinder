@@ -5,6 +5,9 @@ import healthRouter from "./routes/health.js";
 import authRouter from "./routes/auth.js";
 import listingsRouter, { listFacilities } from "./routes/listings.js";
 import uploadsRouter from "./routes/uploads.js";
+import favouritesRouter from "./routes/favourites.js";
+import messagesRouter from "./routes/messages.js";
+import adminRouter from "./routes/admin.js";
 
 export const app = express();
 
@@ -21,6 +24,9 @@ app.use("/api/auth", authRouter);
 app.get("/api/facilities", listFacilities);
 app.use("/api/listings", listingsRouter);
 app.use("/api/uploads", uploadsRouter);
+app.use("/api/favourites", favouritesRouter);
+app.use("/api/messages", messagesRouter);
+app.use("/api/admin", adminRouter);
 
 app.use("/api", (req, res) => {
   res.status(404).json({ error: "Not found" });

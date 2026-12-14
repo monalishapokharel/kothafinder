@@ -13,6 +13,7 @@ const db = vi.hoisted(() => ({
   listingPhoto: { deleteMany: vi.fn() },
   listingFacility: { deleteMany: vi.fn() },
   facility: { findMany: vi.fn() },
+  favourite: { findUnique: vi.fn() },
   $transaction: vi.fn((ops) => Promise.all(ops)),
 }));
 vi.mock("../src/db.js", () => ({ prisma: db }));
@@ -122,7 +123,7 @@ describe("PATCH and DELETE /api/listings/:id", () => {
     db.listing.findUnique.mockResolvedValue(stored({ status: "approved" }));
     db.listing.update.mockResolvedValue(stored());
     await request(app).patch("/api/listings/7").set("Cookie", OWNER).send(body);
-    expect(db.listing.update.mock.calls[0][0].data.status).toBe("pending");
+    expect(db.listing.update.mock.calls[0][0].data).toMatchObject({ status: "pending", reviewNote: null });
     await request(app).patch("/api/listings/7").set("Cookie", ADMIN).send(body);
     expect(db.listing.update.mock.calls[1][0].data).not.toHaveProperty("status");
   });
