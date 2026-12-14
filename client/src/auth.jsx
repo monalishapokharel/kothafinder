@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { clearCache } from "./api.jsx";
 
 const AuthContext = createContext(null);
 
@@ -39,9 +40,10 @@ export function AuthProvider({ children }) {
     return () => clearInterval(t);
   }, [user?.id]);
 
-  const login = async (creds) => setUser((await api("login", creds)).user);
-  const signup = async (form) => setUser((await api("signup", form)).user);
-  const logout = async () => { await api("logout", {}); setUser(null); };
+  // Cached pages belong to the previous user, so drop them when the user changes.
+  const login = async (creds) => { const { user } = await api("login", creds); clearCache(); setUser(user); };
+  const signup = async (form) => { const { user } = await api("signup", form); clearCache(); setUser(user); };
+  const logout = async () => { await api("logout", {}); clearCache(); setUser(null); };
 
   return <AuthContext value={{ user, loading, login, signup, logout, unread, refreshUnread }}>{children}</AuthContext>;
 }

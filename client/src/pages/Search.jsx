@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useSearchParams } from "react-router";
-import { api } from "../api.jsx";
+import { ErrorNotice, SlowNotice, useApi, useTitle } from "../api.jsx";
+import { CardSkeletons } from "../components/Feedback.jsx";
 import { inputCls } from "../components/AuthForm.jsx";
 import ListingCard from "../components/ListingCard.jsx";
 
@@ -10,24 +11,16 @@ const FILTER_KEYS = ["area", "type", "minRent", "maxRent", "facilities", "sort"]
 
 export default function Search() {
   const [params, setParams] = useSearchParams();
-  const [facilities, setFacilities] = useState([]);
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState("");
+  const area = params.get("area");
+  useTitle(area ? `Rooms in ${area}` : "Find a room");
+  const facilities = useApi("facilities").data?.facilities ?? [];
+  // The URL is the source of truth, so searches can be shared and bookmarked.
+  const { data: result, error, loading, slow, reload } = useApi(`listings?${params}`);
   const [view, setView] = useState("list");
   const [showFilters, setShowFilters] = useState(false);
 
   const selected = (params.get("facilities") || "").split(",").filter(Boolean).map(Number);
   const page = Number(params.get("page") || 1);
-
-  useEffect(() => {
-    api("facilities").then((d) => setFacilities(d.facilities)).catch(() => {});
-  }, []);
-
-  // The URL is the source of truth, so searches can be shared and bookmarked.
-  useEffect(() => {
-    setError("");
-    api(`listings?${params}`).then(setResult).catch((err) => setError(err.message));
-  }, [params]);
 
   function update(changes) {
     const next = new URLSearchParams(params);
@@ -141,8 +134,9 @@ export default function Search() {
         </aside>
 
         <section>
-          {error && <p className="text-red-600">{error}</p>}
-          {!result && !error && <p className="text-stone-500">Loading…</p>}
+          {slow && <SlowNotice />}
+          {error && <ErrorNotice error={error} onRetry={reload} />}
+          {loading && <CardSkeletons />}
 
           {result && view === "map" && (
             <Suspense fallback={<div className="h-[32rem] animate-pulse rounded-lg bg-stone-200" />}>
@@ -158,7 +152,7 @@ export default function Search() {
           )}
 
           {result && view === "list" && (
-            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy={loading}>
               {result.listings.map((l) => <ListingCard key={l.id} listing={l} />)}
             </ul>
           )}

@@ -1,5 +1,8 @@
 import { Link, useNavigate } from "react-router";
 import { useAuth } from "../auth.jsx";
+import { SlowNotice, useApi, useTitle } from "../api.jsx";
+import ListingCard from "../components/ListingCard.jsx";
+import { CardSkeletons } from "../components/Feedback.jsx";
 
 const AREAS = ["Lalitpur", "Kathmandu", "Bhaktapur", "Kirtipur", "Baneshwor", "Jhamsikhel"];
 
@@ -12,6 +15,8 @@ const STEPS = [
 export default function Home() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  useTitle(null);
+  const latest = useApi("listings?sort=newest");
 
   function search(e) {
     e.preventDefault();
@@ -22,7 +27,7 @@ export default function Home() {
   return (
     <>
       <section className="bg-gradient-to-b from-emerald-50 to-stone-50">
-        <div className="mx-auto max-w-5xl px-4 py-16 sm:py-24">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:py-24">
           <p className="text-sm font-medium uppercase tracking-wide text-emerald-700">
             Rooms and flats in Kathmandu Valley
           </p>
@@ -81,7 +86,26 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-5xl px-4 py-16">
+      <section className="mx-auto max-w-6xl px-4 pt-14">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-semibold">Latest rooms</h2>
+            {latest.data && <p className="text-sm text-stone-600">{latest.data.total} places available right now</p>}
+          </div>
+          <Link to="/search" className="text-sm font-medium text-emerald-700 hover:underline">See all →</Link>
+        </div>
+        <div className="mt-5">
+          {latest.slow && <SlowNotice />}
+          {latest.loading && <CardSkeletons count={3} />}
+          {latest.data?.listings.length > 0 && (
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {latest.data.listings.slice(0, 6).map((l) => <ListingCard key={l.id} listing={l} />)}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-16">
         <h2 className="text-2xl font-semibold">How it works</h2>
         <div className="mt-6 grid gap-4 sm:grid-cols-3">
           {STEPS.map((s, i) => (
@@ -96,16 +120,6 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="border-t border-stone-200">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-stone-500">
-          <span>
-            KothaFinder · a portfolio project by{" "}
-            <a href="https://github.com/monalishapokharel" className="text-emerald-700 hover:underline">
-              Monalisha Pokharel
-            </a>
-          </span>
-        </div>
-      </footer>
     </>
   );
 }

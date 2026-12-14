@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { api, img, npr, StatusBadge, TYPE_LABEL } from "../api.jsx";
+import { api, ErrorNotice, img, npr, SlowNotice, StatusBadge, TYPE_LABEL, useApi, useTitle } from "../api.jsx";
+import { DetailSkeleton } from "../components/Feedback.jsx";
 import { useAuth } from "../auth.jsx";
 
 const SpotMap = lazy(() => import("../components/Maps.jsx").then((m) => ({ default: m.SpotMap })));
@@ -9,20 +10,30 @@ export default function ListingDetail() {
   const { id } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [data, setData] = useState(null);
-  const [error, setError] = useState("");
+  // Keyed by user too, so logging in shows the phone number and Save state.
+  const { data, error, slow, reload, setData } = useApi(`listings/${id}${user ? `?u=${user.id}` : ""}`);
+  useTitle(data?.listing.title);
   const [active, setActive] = useState(0);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [msgState, setMsgState] = useState("");
 
-  useEffect(() => {
-    setData(null);
-    api(`listings/${id}`).then(setData).catch((err) => setError(err.message));
-  }, [id, user]);
-
-  if (error) return <p className="mx-auto max-w-5xl p-8">{error}. <Link to="/" className="text-emerald-700 underline">Go home</Link></p>;
-  if (!data) return <p className="mx-auto max-w-5xl p-8 text-stone-500">Loading…</p>;
+  if (error && !data) {
+    return (
+      <div className="mx-auto max-w-6xl space-y-4 px-4 py-10">
+        <ErrorNotice error={error} onRetry={reload} />
+        <Link to="/search" className="text-emerald-700 underline">Back to search</Link>
+      </div>
+    );
+  }
+  if (!data) {
+    return (
+      <>
+        {slow && <div className="mx-auto max-w-6xl px-4 pt-6"><SlowNotice /></div>}
+        <DetailSkeleton />
+      </>
+    );
+  }
 
   const { listing: l, canEdit, favourited } = data;
   const isOwner = user && user.id === l.ownerId;
@@ -64,7 +75,7 @@ export default function ListingDetail() {
   }
 
   return (
-    <article className="mx-auto max-w-5xl px-4 py-8">
+    <article className="mx-auto max-w-6xl px-4 py-8">
       {canEdit && (
         <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-stone-200 bg-white p-3 text-sm">
           <StatusBadge status={l.status} />

@@ -65,7 +65,7 @@ export default function Inbox() {
   }
 
   return (
-    <section className="mx-auto max-w-5xl px-4 py-8">
+    <section className="mx-auto max-w-6xl px-4 py-8">
       <h1 className="text-2xl font-semibold">Messages</h1>
       <div className="mt-6 grid overflow-hidden rounded-lg border border-stone-200 bg-white md:grid-cols-[18rem_1fr]">
         <ul className={`divide-y divide-stone-100 border-stone-200 md:border-r ${open ? "hidden md:block" : ""}`}>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Routes, Route, Link } from "react-router";
+import { Routes, Route, Link, useLocation } from "react-router";
 import Home from "./pages/Home.jsx";
 import Login from "./pages/Login.jsx";
 import Signup from "./pages/Signup.jsx";
@@ -11,6 +11,7 @@ import Favourites from "./pages/Favourites.jsx";
 import Inbox from "./pages/Inbox.jsx";
 import Admin from "./pages/Admin.jsx";
 import RequireRole from "./components/RequireRole.jsx";
+import { ErrorBoundary, Logo, ScrollToTop } from "./components/Feedback.jsx";
 import { useAuth } from "./auth.jsx";
 
 const OWNERS = ["owner", "admin"];
@@ -18,11 +19,16 @@ const OWNERS = ["owner", "admin"];
 export default function App() {
   const { user, loading, logout, unread } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="relative border-b border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <Link to="/" className="text-lg font-semibold text-emerald-700">KothaFinder</Link>
+      <ScrollToTop />
+      <header className="sticky top-0 z-[1100] border-b border-stone-200 bg-white/90 backdrop-blur">
+        <div className="relative mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+          <Link to="/" className="flex items-center gap-2 text-lg font-semibold text-stone-900">
+            <Logo />
+            Kotha<span className="-ml-2 text-emerald-700">Finder</span>
+          </Link>
           {!loading && (
             <>
               <button onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-controls="main-nav"
@@ -64,6 +70,7 @@ export default function App() {
         </div>
       </header>
       <main className="flex-1">
+        <ErrorBoundary key={location.pathname}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
@@ -76,9 +83,27 @@ export default function App() {
           <Route path="/listings/new" element={<RequireRole roles={OWNERS}><ListingForm /></RequireRole>} />
           <Route path="/listings/:id/edit" element={<RequireRole roles={OWNERS}><ListingForm /></RequireRole>} />
           <Route path="/listings/:id" element={<ListingDetail />} />
-          <Route path="*" element={<p className="p-8">Page not found.</p>} />
+          <Route path="*" element={
+            <div className="mx-auto max-w-md px-4 py-20 text-center">
+              <h1 className="text-xl font-semibold">Page not found</h1>
+              <Link to="/" className="mt-4 inline-block text-emerald-700 underline">Go to the home page</Link>
+            </div>
+          } />
         </Routes>
+        </ErrorBoundary>
       </main>
+      <footer className="mt-16 border-t border-stone-200 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-stone-500">
+          <span className="flex items-center gap-2">
+            <Logo className="h-5 w-5" /> KothaFinder · a portfolio project by{" "}
+            <a href="https://monalishapokharel.github.io" className="text-emerald-700 hover:underline">Monalisha Pokharel</a>
+          </span>
+          <span className="flex gap-4">
+            <Link to="/search" className="hover:text-emerald-700">Find a room</Link>
+            <a href="https://github.com/monalishapokharel/kothafinder" className="hover:text-emerald-700">Source code</a>
+          </span>
+        </div>
+      </footer>
     </div>
   );
 }

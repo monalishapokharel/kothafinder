@@ -3,13 +3,13 @@ import { img, npr, TYPE_LABEL } from "../api.jsx";
 
 export default function ListingCard({ listing: l, badge }) {
   return (
-    <li className="overflow-hidden rounded-lg border border-stone-200 bg-white transition hover:shadow-md">
+    <li className="group overflow-hidden rounded-xl border border-stone-200 bg-white transition hover:-translate-y-0.5 hover:shadow-lg">
       <Link to={`/listings/${l.id}`}>
-        <div className="relative aspect-[4/3] bg-stone-200">
+        <div className="relative aspect-[4/3] overflow-hidden bg-stone-200">
           {l.owner?.isDemo && (
             <span className="absolute left-2 top-2 rounded bg-white/90 px-1.5 py-0.5 text-xs text-stone-600">Sample</span>
           )}
-          {l.photos[0] && <img src={img(l.photos[0], 600)} alt="" loading="lazy" className="h-full w-full object-cover" />}
+          {l.photos[0] && <img src={img(l.photos[0], 600)} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />}
         </div>
         <div className="p-4">
           <div className="flex items-center justify-between gap-2">
