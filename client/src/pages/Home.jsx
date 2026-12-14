@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useAuth } from "../auth.jsx";
 
@@ -105,36 +104,8 @@ export default function Home() {
               Monalisha Pokharel
             </a>
           </span>
-          <SystemStatus />
         </div>
       </footer>
     </>
-  );
-}
-
-function SystemStatus() {
-  const [api, setApi] = useState("checking");
-  const [db, setDb] = useState("checking");
-
-  useEffect(() => {
-    fetch("/api/health").then((r) => setApi(r.ok ? "ok" : "down")).catch(() => setApi("down"));
-    fetch("/api/health/db").then((r) => setDb(r.ok ? "ok" : "down")).catch(() => setDb("down"));
-  }, []);
-
-  return (
-    <span className="inline-flex gap-4">
-      <Status label="API" value={api} />
-      <Status label="Database" value={db} />
-    </span>
-  );
-}
-
-function Status({ label, value }) {
-  const color = value === "ok" ? "bg-emerald-500" : value === "down" ? "bg-red-500" : "bg-amber-400";
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <span className={`h-2 w-2 rounded-full ${color}`} />
-      {label}: {value}
-    </span>
   );
 }
