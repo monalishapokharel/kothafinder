@@ -36,6 +36,26 @@ export default function Admin() {
   }
 
   const count = (group, key) => stats?.[group]?.[key] ?? 0;
+  const [demoBusy, setDemoBusy] = useState(false);
+
+  async function demoData(method) {
+    const ask = method === "POST"
+      ? "Load the 20 sample listings and demo accounts? Any existing demo data is reset."
+      : "Remove all sample listings and demo accounts?";
+    if (!confirm(ask)) return;
+    setDemoBusy(true);
+    try {
+      await api("admin/demo", { method });
+      await loadStats();
+      setTab("pending");
+      setListings(null);
+      api("admin/listings?status=pending").then((d) => setListings(d.listings));
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setDemoBusy(false);
+    }
+  }
 
   return (
     <section className="mx-auto max-w-5xl px-4 py-10">
@@ -54,6 +74,24 @@ export default function Admin() {
           </div>
         ))}
       </dl>
+
+      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-stone-200 bg-white p-3 text-sm">
+        <span className="text-stone-600">
+          Demo data: {stats ? (stats.demoLoaded ? "loaded (20 sample listings, demo renter and owner)" : "not loaded") : "–"}
+        </span>
+        <span className="ml-auto flex gap-2">
+          <button disabled={demoBusy} onClick={() => demoData("POST")}
+            className="rounded-md border border-emerald-700 px-3 py-1.5 text-emerald-700 hover:bg-emerald-50 disabled:opacity-50">
+            {stats?.demoLoaded ? "Reset demo data" : "Load demo data"}
+          </button>
+          {stats?.demoLoaded && (
+            <button disabled={demoBusy} onClick={() => demoData("DELETE")}
+              className="rounded-md border border-stone-300 px-3 py-1.5 text-stone-600 hover:bg-stone-50 disabled:opacity-50">
+              Remove
+            </button>
+          )}
+        </span>
+      </div>
 
       <div className="mt-8 flex gap-1 border-b border-stone-200 text-sm">
         {TABS.map((t) => (

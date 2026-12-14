@@ -87,6 +87,12 @@ export default function ListingDetail() {
         </div>
       )}
 
+      {l.owner.isDemo && (
+        <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Sample listing with made-up details, for the demo.
+        </p>
+      )}
+
       <div className="grid gap-8 lg:grid-cols-[3fr_2fr]">
         <div>
           <div className="aspect-[4/3] overflow-hidden rounded-lg bg-stone-200">

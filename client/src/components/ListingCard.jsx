@@ -5,7 +5,10 @@ export default function ListingCard({ listing: l, badge }) {
   return (
     <li className="overflow-hidden rounded-lg border border-stone-200 bg-white transition hover:shadow-md">
       <Link to={`/listings/${l.id}`}>
-        <div className="aspect-[4/3] bg-stone-200">
+        <div className="relative aspect-[4/3] bg-stone-200">
+          {l.owner?.isDemo && (
+            <span className="absolute left-2 top-2 rounded bg-white/90 px-1.5 py-0.5 text-xs text-stone-600">Sample</span>
+          )}
           {l.photos[0] && <img src={img(l.photos[0], 600)} alt="" loading="lazy" className="h-full w-full object-cover" />}
         </div>
         <div className="p-4">

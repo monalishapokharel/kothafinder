@@ -8,7 +8,8 @@ const db = vi.hoisted(() => ({
   listing: { findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn(), groupBy: vi.fn() },
   favourite: { findMany: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() },
   message: { create: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), count: vi.fn(), updateMany: vi.fn() },
-  user: { findUnique: vi.fn(), groupBy: vi.fn() },
+  user: { findUnique: vi.fn(), groupBy: vi.fn(), count: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },
+  facility: { findMany: vi.fn() },
   $transaction: vi.fn((ops) => Promise.all(ops)),
 }));
 vi.mock("../src/db.js", () => ({ prisma: db }));
@@ -118,7 +119,34 @@ describe("admin", () => {
     db.user.groupBy.mockResolvedValue([{ role: "renter", _count: { _all: 5 } }]);
     db.listing.groupBy.mockResolvedValue([{ status: "pending", _count: { _all: 2 } }]);
     db.message.count.mockResolvedValue(11);
+    db.user.count.mockResolvedValue(0);
     const res = await request(app).get("/api/admin/stats").set("Cookie", ADMIN);
-    expect(res.body).toEqual({ users: { renter: 5 }, listings: { pending: 2 }, messages: 11 });
+    expect(res.body).toEqual({ users: { renter: 5 }, listings: { pending: 2 }, messages: 11, demoLoaded: false });
+  });
+});
+
+describe("demo data", () => {
+  it("is admin only", async () => {
+    expect((await request(app).post("/api/admin/demo").set("Cookie", OWNER)).status).toBe(403);
+  });
+
+  it("replaces old demo data with 4 demo users and 20 approved or rented listings", async () => {
+    db.user.deleteMany.mockResolvedValue({ count: 4 });
+    db.facility.findMany.mockResolvedValue([{ id: 1, name: "Water supply" }, { id: 3, name: "Wifi" }]);
+    let id = 0;
+    db.user.create.mockImplementation(async ({ data }) => ({ id: ++id, ...data }));
+    db.listing.create = vi.fn(async ({ data }) => ({ id: 100 + id++, ...data }));
+    db.favourite.createMany = vi.fn();
+    db.message.createMany = vi.fn();
+
+    const res = await request(app).post("/api/admin/demo").set("Cookie", ADMIN);
+    expect(res.body).toEqual({ users: 4, listings: 20 });
+    expect(db.user.deleteMany).toHaveBeenCalledWith({ where: { isDemo: true } });
+    expect(db.user.create.mock.calls.every(([a]) => a.data.isDemo === true)).toBe(true);
+    const listings = db.listing.create.mock.calls.map(([a]) => a.data);
+    expect(listings.every((l) => ["approved", "rented"].includes(l.status))).toBe(true);
+    expect(listings.every((l) => l.description.startsWith("Sample listing"))).toBe(true);
+    // Only facilities that exist in the database are linked.
+    expect(listings[0].facilities.create).toEqual([{ facilityId: 1 }, { facilityId: 3 }]);
   });
 });

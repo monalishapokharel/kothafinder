@@ -1,8 +1,47 @@
 # KothaFinder
 
-A room and flat finder for Kathmandu Valley. Owners post rooms, renters search and filter them on a map, and an admin approves listings before they go public.
+A room and flat finder for Kathmandu Valley. Owners post rooms with photos and a map pin, renters search by rent, area and facilities, save places and message owners, and an admin approves every listing before it goes public.
 
-> Work in progress. Done: setup and deployment, accounts (sign up, log in, roles), listings with photos, search with filters and a map, favourites, messages and admin approval. Next: polish, seed data and screenshots.
+**Live demo: https://kothafinder.vercel.app**
+
+| Demo account | Email | Password |
+| --- | --- | --- |
+| Renter | `renter@demo.kothafinder.app` | `demo1234` |
+| Owner | `owner@demo.kothafinder.app` | `demo1234` |
+
+Or use the **Demo renter** and **Demo owner** buttons on the login page. The demo uses 20 sample listings with made-up details and illustrated photos; they are marked "Sample" in the app. There is no public admin login, so the admin page is shown in the screenshots below.
+
+> The API runs on Render's free plan, which sleeps when idle. The first request after a quiet spell can take up to a minute.
+
+![Home page](docs/screenshots/home.jpg)
+
+## Features
+
+- **Accounts and roles:** renter, owner and admin. Passwords are hashed with bcrypt; the session is a JWT in an httpOnly cookie. Admins can't self-register.
+- **Listings:** owners post rooms, flats or houses with up to 8 photos (uploaded straight from the browser to Cloudinary with a server-signed request), facilities and a map pin. Owners can edit, mark as rented or delete.
+- **Admin review:** new and edited listings stay hidden until an admin approves them. Rejections carry a reason the owner can see.
+- **Search:** filter by area, type, rent range and must-have facilities, sort by newest or rent, page through results, and switch between list and map. Filters live in the URL, so searches can be shared.
+- **Saved places and messages:** renters save listings and message owners. Owners can only reply to people who wrote first, which prevents spam. The header shows unread messages.
+- **Mobile friendly:** every page works on a phone, with a menu button for the header.
+
+| Search | Listing |
+| --- | --- |
+| ![Search page](docs/screenshots/search.jpg) | ![Listing page](docs/screenshots/listing.jpg) |
+| **Messages** | **Admin review** |
+| ![Messages](docs/screenshots/messages.jpg) | ![Admin page](docs/screenshots/admin.jpg) |
+
+<p align="center"><img src="docs/screenshots/phone.jpg" alt="Search and listing pages on a phone" width="520"></p>
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  B[Browser<br/>React app] -- "/api/*" --> V[Vercel<br/>static site + rewrite]
+  V --> R[Render<br/>Express API]
+  R --> N[(Neon<br/>PostgreSQL)]
+  B -- signed upload --> C[Cloudinary<br/>photos]
+  B -- map tiles --> O[OpenStreetMap]
+```
 
 ## Tech stack
 
@@ -74,9 +113,14 @@ npm test
 | GET | `/api/messages/threads` | Conversations, newest first, with unread counts |
 | GET | `/api/messages/thread?listingId=&with=` | One conversation (marks it read) |
 | GET | `/api/messages/unread-count` | Unread messages for the header badge |
+| POST / DELETE | `/api/admin/demo` | Load (or reset) and remove demo data (admin) |
 | GET | `/api/admin/stats` | Users, listings and message counts (admin) |
 | GET | `/api/admin/listings?status=` | Review queue (admin) |
 | PATCH | `/api/admin/listings/:id` | Approve, or reject with a note (admin) |
+
+## Demo data
+
+Admins can load or reset the sample data from the Admin page (**Load demo data** / **Reset demo data** / **Remove**). It creates 4 demo users (`is_demo = true`) and 20 listings with illustrated photos from `client/public/demo/`. Removing the demo users removes their listings, photos, favourites and messages through cascading deletes.
 
 ## Making an admin
 

@@ -71,7 +71,7 @@ export function searchWhere(q) {
 const include = {
   photos: { orderBy: { position: "asc" } },
   facilities: { include: { facility: true } },
-  owner: { select: { id: true, name: true } },
+  owner: { select: { id: true, name: true, isDemo: true } },
 };
 
 const shape = (l) => ({
@@ -140,11 +140,15 @@ router.get("/", async (req, res) => {
       orderBy: [ORDER[q.sort], { id: "desc" }],
       skip: (q.page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      include: { photos: { orderBy: { position: "asc" }, take: 1 }, facilities: { include: { facility: true } } },
+      include: {
+        photos: { orderBy: { position: "asc" }, take: 1 },
+        facilities: { include: { facility: true } },
+        owner: { select: { isDemo: true } },
+      },
     }),
   ]);
   res.json({
-    listings: listings.map(({ contactPhone, reviewNote, ...l }) => shape({ ...l, owner: undefined })),
+    listings: listings.map(({ contactPhone, reviewNote, ...l }) => shape(l)),
     total,
     page: q.page,
     pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),

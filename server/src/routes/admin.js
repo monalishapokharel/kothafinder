@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../db.js";
 import { requireRole } from "../auth.js";
+import { loadDemo, removeDemo } from "../demo.js";
 
 const router = Router();
 router.use(requireRole("admin"));
@@ -9,13 +10,14 @@ router.use(requireRole("admin"));
 const STATUSES = ["pending", "approved", "rejected", "rented"];
 
 router.get("/stats", async (req, res) => {
-  const [users, listings, messages] = await prisma.$transaction([
+  const [users, listings, messages, demoUsers] = await prisma.$transaction([
     prisma.user.groupBy({ by: ["role"], _count: { _all: true }, orderBy: { role: "asc" } }),
     prisma.listing.groupBy({ by: ["status"], _count: { _all: true }, orderBy: { status: "asc" } }),
     prisma.message.count(),
+    prisma.user.count({ where: { isDemo: true } }),
   ]);
   const toMap = (rows, key) => Object.fromEntries(rows.map((r) => [r[key], r._count._all]));
-  res.json({ users: toMap(users, "role"), listings: toMap(listings, "status"), messages });
+  res.json({ users: toMap(users, "role"), listings: toMap(listings, "status"), messages, demoLoaded: demoUsers > 0 });
 });
 
 router.get("/listings", async (req, res) => {
@@ -53,6 +55,15 @@ router.patch("/listings/:id", async (req, res) => {
     data: { status, reviewNote: status === "rejected" ? note : null },
   });
   res.json({ listing });
+});
+
+// Load (or reset) the sample listings and demo accounts.
+router.post("/demo", async (req, res) => {
+  res.json(await loadDemo(prisma));
+});
+
+router.delete("/demo", async (req, res) => {
+  res.json({ removedUsers: await removeDemo(prisma) });
 });
 
 export default router;

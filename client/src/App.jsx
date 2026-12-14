@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Routes, Route, Link } from "react-router";
 import Home from "./pages/Home.jsx";
 import Login from "./pages/Login.jsx";
@@ -16,39 +17,49 @@ const OWNERS = ["owner", "admin"];
 
 export default function App() {
   const { user, loading, logout, unread } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="border-b border-stone-200 bg-white">
+      <header className="relative border-b border-stone-200 bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <Link to="/" className="text-lg font-semibold text-emerald-700">KothaFinder</Link>
           {!loading && (
-            <nav className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-sm">
-              <Link to="/search" className="text-emerald-700 hover:underline">Find a room</Link>
-              {user ? (
-                <>
-                  <Link to="/favourites" className="text-emerald-700 hover:underline">Saved</Link>
-                  <Link to="/inbox" className="text-emerald-700 hover:underline">
-                    Messages
-                    {unread > 0 && <span className="ml-1 rounded-full bg-emerald-700 px-1.5 text-xs text-white">{unread}</span>}
-                  </Link>
-                  {user.role === "admin" && (
-                    <Link to="/admin" className="text-emerald-700 hover:underline">Admin</Link>
-                  )}
-                  {OWNERS.includes(user.role) && (
-                    <Link to="/my-listings" className="text-emerald-700 hover:underline">My listings</Link>
-                  )}
-                  <span className="text-stone-700">
-                    {user.name} <span className="text-stone-500">({user.role})</span>
-                  </span>
-                  <button onClick={logout} className="text-emerald-700 hover:underline">Log out</button>
-                </>
-              ) : (
-                <>
-                  <Link to="/login" className="text-emerald-700 hover:underline">Log in</Link>
-                  <Link to="/signup" className="rounded-md bg-emerald-700 px-3 py-1.5 text-white hover:bg-emerald-800">Sign up</Link>
-                </>
-              )}
-            </nav>
+            <>
+              <button onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-controls="main-nav"
+                className="rounded-md border border-stone-300 px-3 py-1 text-sm sm:hidden">
+                {menuOpen ? "Close" : "Menu"}
+                {!menuOpen && unread > 0 && <span className="ml-1 rounded-full bg-emerald-700 px-1.5 text-xs text-white">{unread}</span>}
+              </button>
+              <nav id="main-nav" onClick={() => setMenuOpen(false)}
+                className={`${menuOpen ? "flex" : "hidden"} absolute inset-x-0 top-full z-[1000] flex-col gap-1 border-b border-stone-200 bg-white px-4 py-3 text-base shadow-md
+                  sm:static sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-x-4 sm:gap-y-1 sm:border-0 sm:p-0 sm:text-sm sm:shadow-none`}>
+                <Link to="/search" className="text-emerald-700 hover:underline">Find a room</Link>
+                {user ? (
+                  <>
+                    <Link to="/favourites" className="text-emerald-700 hover:underline">Saved</Link>
+                    <Link to="/inbox" className="text-emerald-700 hover:underline">
+                      Messages
+                      {unread > 0 && <span className="ml-1 rounded-full bg-emerald-700 px-1.5 text-xs text-white">{unread}</span>}
+                    </Link>
+                    {user.role === "admin" && (
+                      <Link to="/admin" className="text-emerald-700 hover:underline">Admin</Link>
+                    )}
+                    {OWNERS.includes(user.role) && (
+                      <Link to="/my-listings" className="text-emerald-700 hover:underline">My listings</Link>
+                    )}
+                    <span className="text-stone-700">
+                      {user.name} <span className="text-stone-500">({user.role})</span>
+                    </span>
+                    <button onClick={logout} className="self-start text-emerald-700 hover:underline">Log out</button>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/login" className="text-emerald-700 hover:underline">Log in</Link>
+                    <Link to="/signup" className="self-start rounded-md bg-emerald-700 px-3 py-1.5 text-white hover:bg-emerald-800">Sign up</Link>
+                  </>
+                )}
+              </nav>
+            </>
           )}
         </div>
       </header>
