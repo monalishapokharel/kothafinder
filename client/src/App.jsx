@@ -2,7 +2,13 @@ import { Routes, Route, Link } from "react-router";
 import Home from "./pages/Home.jsx";
 import Login from "./pages/Login.jsx";
 import Signup from "./pages/Signup.jsx";
+import ListingForm from "./pages/ListingForm.jsx";
+import ListingDetail from "./pages/ListingDetail.jsx";
+import MyListings from "./pages/MyListings.jsx";
+import RequireRole from "./components/RequireRole.jsx";
 import { useAuth } from "./auth.jsx";
+
+const OWNERS = ["owner", "admin"];
 
 export default function App() {
   const { user, loading, logout } = useAuth();
@@ -15,6 +21,9 @@ export default function App() {
             <nav className="flex items-center gap-4 text-sm">
               {user ? (
                 <>
+                  {OWNERS.includes(user.role) && (
+                    <Link to="/my-listings" className="text-emerald-700 hover:underline">My listings</Link>
+                  )}
                   <span className="text-stone-700">
                     {user.name} <span className="text-stone-500">({user.role})</span>
                   </span>
@@ -35,6 +44,10 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
+          <Route path="/my-listings" element={<RequireRole roles={OWNERS}><MyListings /></RequireRole>} />
+          <Route path="/listings/new" element={<RequireRole roles={OWNERS}><ListingForm /></RequireRole>} />
+          <Route path="/listings/:id/edit" element={<RequireRole roles={OWNERS}><ListingForm /></RequireRole>} />
+          <Route path="/listings/:id" element={<ListingDetail />} />
           <Route path="*" element={<p className="p-8">Page not found.</p>} />
         </Routes>
       </main>

@@ -28,9 +28,16 @@ export default function Home() {
           </p>
 
           <div className="mt-8 flex flex-wrap gap-3">
-            {user ? (
+            {user && ["owner", "admin"].includes(user.role) ? (
+              <Link
+                to="/listings/new"
+                className="rounded-md bg-emerald-700 px-5 py-2.5 font-medium text-white hover:bg-emerald-800"
+              >
+                List a room
+              </Link>
+            ) : user ? (
               <p className="rounded-md bg-white px-4 py-2.5 text-stone-700 shadow-sm">
-                Welcome, {user.name}. Listings are coming soon.
+                Welcome, {user.name}. Search is coming soon.
               </p>
             ) : (
               <>

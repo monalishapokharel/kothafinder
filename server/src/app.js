@@ -3,6 +3,8 @@ import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import healthRouter from "./routes/health.js";
 import authRouter from "./routes/auth.js";
+import listingsRouter, { listFacilities } from "./routes/listings.js";
+import uploadsRouter from "./routes/uploads.js";
 
 export const app = express();
 
@@ -16,6 +18,9 @@ app.use(cookieParser());
 // and auth cookies stay first-party.
 app.use("/api/health", healthRouter);
 app.use("/api/auth", authRouter);
+app.get("/api/facilities", listFacilities);
+app.use("/api/listings", listingsRouter);
+app.use("/api/uploads", uploadsRouter);
 
 app.use("/api", (req, res) => {
   res.status(404).json({ error: "Not found" });

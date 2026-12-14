@@ -2,7 +2,7 @@
 
 A room and flat finder for Kathmandu Valley. Owners post rooms, renters search and filter them on a map, and an admin approves listings before they go public.
 
-> Work in progress. Done: setup and deployment, accounts (sign up, log in, roles). Next: listings.
+> Work in progress. Done: setup and deployment, accounts (sign up, log in, roles), listings with photos. Next: search and map.
 
 ## Tech stack
 
@@ -11,6 +11,8 @@ A room and flat finder for Kathmandu Valley. Owners post rooms, renters search a
 | Frontend | React 19, Vite, Tailwind CSS 4, React Router |
 | Backend | Node.js 22, Express 5, Helmet |
 | Database | PostgreSQL (Neon) with Prisma 7 |
+| Images | Cloudinary (signed direct uploads) |
+| Validation | Zod |
 | Tests | Vitest, Supertest |
 | Hosting | Vercel (client), Render (API), Neon (database) |
 
@@ -59,6 +61,13 @@ npm test
 | POST | `/api/auth/login` | Log in, sets login cookie |
 | POST | `/api/auth/logout` | Clear login cookie |
 | GET | `/api/auth/me` | Current user, or `null` |
+| GET | `/api/facilities` | Facility options (water, parking, wifi...) |
+| POST | `/api/listings` | Owner creates a listing (starts as `pending`) |
+| GET | `/api/listings/mine` | Owner's own listings, any status |
+| GET | `/api/listings/:id` | Approved or rented listings are public; pending only for owner or admin |
+| PATCH | `/api/listings/:id` | Edit (goes back to `pending`), or `{ "rented": true/false }` |
+| DELETE | `/api/listings/:id` | Owner or admin deletes |
+| POST | `/api/uploads/sign` | Signature for a direct browser upload to Cloudinary |
 
 ## Deployment
 
@@ -68,7 +77,7 @@ npm test
    - Build command: `npm ci && npm run build` (this generates the Prisma client and runs migrations)
    - Start command: `npm start`
    - Health check path: `/api/health`
-   - Environment: `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `NODE_ENV=production`, `NODE_VERSION=22`
+   - Environment: `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `NODE_ENV=production`, `NODE_VERSION=22`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 3. **Vercel**: import the repo and set the root directory to `client`. If your Render URL is not `kothafinder-api.onrender.com`, change it in `client/vercel.json`.
 
 Render's free plan puts the API to sleep when it's idle, so the first request after a quiet spell can take up to a minute.

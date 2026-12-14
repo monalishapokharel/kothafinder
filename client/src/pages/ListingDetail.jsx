@@ -1,0 +1,125 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { api, img, npr, StatusBadge, TYPE_LABEL } from "../api.jsx";
+import { useAuth } from "../auth.jsx";
+
+export default function ListingDetail() {
+  const { id } = useParams();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [active, setActive] = useState(0);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setData(null);
+    api(`listings/${id}`).then(setData).catch((err) => setError(err.message));
+  }, [id, user]);
+
+  if (error) return <p className="mx-auto max-w-5xl p-8">{error}. <Link to="/" className="text-emerald-700 underline">Go home</Link></p>;
+  if (!data) return <p className="mx-auto max-w-5xl p-8 text-stone-500">Loading…</p>;
+
+  const { listing: l, canEdit } = data;
+
+  async function setRented(rented) {
+    setBusy(true);
+    try {
+      const { listing } = await api(`listings/${l.id}`, { method: "PATCH", body: { rented } });
+      setData({ ...data, listing: { ...l, status: listing.status } });
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove() {
+    if (!confirm("Delete this listing? This cannot be undone.")) return;
+    await api(`listings/${l.id}`, { method: "DELETE" });
+    navigate("/my-listings");
+  }
+
+  return (
+    <article className="mx-auto max-w-5xl px-4 py-8">
+      {canEdit && (
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-stone-200 bg-white p-3 text-sm">
+          <StatusBadge status={l.status} />
+          {l.status === "pending" && <span className="text-stone-600">Only you can see this until an admin approves it.</span>}
+          {l.status === "rejected" && <span className="text-stone-600">Edit the listing to send it for review again.</span>}
+          <span className="ml-auto flex gap-3">
+            {l.status === "approved" && (
+              <button disabled={busy} onClick={() => setRented(true)} className="text-emerald-700 hover:underline">Mark as rented</button>
+            )}
+            {l.status === "rented" && (
+              <button disabled={busy} onClick={() => setRented(false)} className="text-emerald-700 hover:underline">Mark as available</button>
+            )}
+            <Link to={`/listings/${l.id}/edit`} className="text-emerald-700 hover:underline">Edit</Link>
+            <button onClick={remove} className="text-red-600 hover:underline">Delete</button>
+          </span>
+        </div>
+      )}
+
+      <div className="grid gap-8 lg:grid-cols-[3fr_2fr]">
+        <div>
+          <div className="aspect-[4/3] overflow-hidden rounded-lg bg-stone-200">
+            {l.photos.length ? (
+              <img src={img(l.photos[active], 1200)} alt={l.title} className="h-full w-full object-cover" />
+            ) : (
+              <div className="flex h-full items-center justify-center text-stone-500">No photos yet</div>
+            )}
+          </div>
+          {l.photos.length > 1 && (
+            <div className="mt-2 flex gap-2 overflow-x-auto">
+              {l.photos.map((url, i) => (
+                <button key={url} onClick={() => setActive(i)}
+                  className={`h-16 w-20 shrink-0 overflow-hidden rounded ${i === active ? "ring-2 ring-emerald-600" : "opacity-70 hover:opacity-100"}`}>
+                  <img src={img(url, 200)} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div>
+          <p className="text-sm text-stone-500">{TYPE_LABEL[l.type]} · {l.area}</p>
+          <h1 className="mt-1 text-2xl font-semibold">{l.title}</h1>
+          <p className="mt-3 text-2xl font-bold text-emerald-700">
+            {npr(l.rentNpr)} <span className="text-base font-normal text-stone-500">/ month</span>
+          </p>
+          {l.status === "rented" && !canEdit && (
+            <p className="mt-2 inline-block rounded bg-stone-200 px-2 py-0.5 text-sm">Already rented</p>
+          )}
+          <p className="mt-3 text-stone-700">{l.address}</p>
+
+          {l.facilities.length > 0 && (
+            <ul className="mt-5 flex flex-wrap gap-2">
+              {l.facilities.map((f) => (
+                <li key={f.id} className="rounded-full bg-emerald-50 px-3 py-1 text-sm text-emerald-800">{f.name}</li>
+              ))}
+            </ul>
+          )}
+
+          <div className="mt-6 rounded-lg border border-stone-200 bg-white p-4">
+            <p className="text-sm text-stone-500">Listed by</p>
+            <p className="font-medium">{l.owner.name}</p>
+            {l.contactPhone ? (
+              <a href={`tel:${l.contactPhone}`} className="mt-2 inline-block font-medium text-emerald-700 hover:underline">
+                Call {l.contactPhone}
+              </a>
+            ) : !user ? (
+              <p className="mt-2 text-sm">
+                <Link to="/login" className="text-emerald-700 underline">Log in</Link> to see the contact number.
+              </p>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      <section className="mt-8 max-w-3xl">
+        <h2 className="text-lg font-semibold">About this {TYPE_LABEL[l.type].toLowerCase()}</h2>
+        <p className="mt-2 whitespace-pre-line text-stone-700">{l.description}</p>
+      </section>
+    </article>
+  );
+}

@@ -24,6 +24,74 @@ model User {
   role         Role     @default(renter)
   phone        String?
   createdAt    DateTime @default(now()) @map("created_at")
+  listings     Listing[]
 
   @@map("users")
+}
+
+enum ListingType {
+  room
+  flat
+  house
+}
+
+enum ListingStatus {
+  pending
+  approved
+  rejected
+  rented
+}
+
+model Listing {
+  id           Int               @id @default(autoincrement())
+  ownerId      Int               @map("owner_id")
+  owner        User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title        String
+  description  String
+  type         ListingType
+  rentNpr      Int               @map("rent_npr")
+  area         String
+  address      String
+  lat          Float?
+  lng          Float?
+  contactPhone String?           @map("contact_phone")
+  status       ListingStatus     @default(pending)
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+  photos       ListingPhoto[]
+  facilities   ListingFacility[]
+
+  @@index([status, rentNpr])
+  @@index([area])
+  @@index([ownerId])
+  @@map("listings")
+}
+
+model ListingPhoto {
+  id        Int     @id @default(autoincrement())
+  listingId Int     @map("listing_id")
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  url       String
+  position  Int     @default(0)
+
+  @@index([listingId])
+  @@map("listing_photos")
+}
+
+model Facility {
+  id       Int               @id @default(autoincrement())
+  name     String            @unique
+  listings ListingFacility[]
+
+  @@map("facilities")
+}
+
+model ListingFacility {
+  listingId  Int      @map("listing_id")
+  facilityId Int      @map("facility_id")
+  listing    Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  facility   Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@id([listingId, facilityId])
+  @@map("listing_facilities")
 }
