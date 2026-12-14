@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api, img, npr, StatusBadge, TYPE_LABEL } from "../api.jsx";
 import { useAuth } from "../auth.jsx";
+
+const SpotMap = lazy(() => import("../components/Maps.jsx").then((m) => ({ default: m.SpotMap })));
 
 export default function ListingDetail() {
   const { id } = useParams();
@@ -120,6 +122,15 @@ export default function ListingDetail() {
         <h2 className="text-lg font-semibold">About this {TYPE_LABEL[l.type].toLowerCase()}</h2>
         <p className="mt-2 whitespace-pre-line text-stone-700">{l.description}</p>
       </section>
+
+      {l.lat != null && (
+        <section className="mt-8">
+          <h2 className="mb-2 text-lg font-semibold">Location</h2>
+          <Suspense fallback={<div className="h-64 animate-pulse rounded-lg bg-stone-200" />}>
+            <SpotMap lat={l.lat} lng={l.lng} />
+          </Suspense>
+        </section>
+      )}
     </article>
   );
 }

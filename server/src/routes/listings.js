@@ -6,7 +6,8 @@ import { requireAuth, requireRole, readToken } from "../auth.js";
 const router = Router();
 export const MAX_PHOTOS = 8;
 
-const listingSchema = z.object({
+const listingSchema = z
+  .object({
   title: z.string().trim().min(5, "Title must be at least 5 characters").max(100, "Title is too long"),
   description: z
     .string()
@@ -22,9 +23,49 @@ const listingSchema = z.object({
   area: z.string().trim().min(2, "Enter the area").max(60),
   address: z.string().trim().min(3, "Enter the address").max(200),
   contactPhone: z.string().trim().max(20).nullish(),
+  lat: z.number().min(26.3).max(30.5).nullish(),
+  lng: z.number().min(80).max(88.3).nullish(),
   facilityIds: z.array(z.number().int().positive()).max(20).default([]),
   photos: z.array(z.url()).max(MAX_PHOTOS, `Up to ${MAX_PHOTOS} photos`).default([]),
+  })
+  .refine((d) => (d.lat == null) === (d.lng == null), { message: "Set both latitude and longitude" });
+
+const PAGE_SIZE = 12;
+const searchSchema = z.object({
+  area: z.string().trim().max(60).optional(),
+  type: z.enum(["room", "flat", "house"]).optional(),
+  minRent: z.coerce.number().int().min(0).optional(),
+  maxRent: z.coerce.number().int().min(0).optional(),
+  facilities: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v.split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0) : [])),
+  sort: z.enum(["newest", "price_asc", "price_desc"]).default("newest"),
+  page: z.coerce.number().int().min(1).max(1000).default(1),
 });
+
+const ORDER = {
+  newest: { createdAt: "desc" },
+  price_asc: { rentNpr: "asc" },
+  price_desc: { rentNpr: "desc" },
+};
+
+// Builds the Prisma where clause for public search (approved listings only).
+export function searchWhere(q) {
+  const where = { status: "approved" };
+  if (q.area) where.area = { contains: q.area, mode: "insensitive" };
+  if (q.type) where.type = q.type;
+  if (q.minRent != null || q.maxRent != null) {
+    where.rentNpr = {};
+    if (q.minRent != null) where.rentNpr.gte = q.minRent;
+    if (q.maxRent != null) where.rentNpr.lte = q.maxRent;
+  }
+  // A listing must have every selected facility.
+  if (q.facilities.length) {
+    where.AND = [...new Set(q.facilities)].map((facilityId) => ({ facilities: { some: { facilityId } } }));
+  }
+  return where;
+}
 
 // Nested data returned with every listing.
 const include = {
@@ -65,6 +106,8 @@ const fields = (d) => ({
   area: d.area,
   address: d.address,
   contactPhone: d.contactPhone || null,
+  lat: d.lat ?? null,
+  lng: d.lng ?? null,
 });
 
 const nested = (d) => ({
@@ -84,6 +127,29 @@ const findListing = (id) =>
 export async function listFacilities(req, res) {
   res.json({ facilities: await prisma.facility.findMany({ orderBy: { id: "asc" } }) });
 }
+
+router.get("/", async (req, res) => {
+  const parsed = searchSchema.safeParse(req.query);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid search filters" });
+  const q = parsed.data;
+  const where = searchWhere(q);
+  const [total, listings] = await prisma.$transaction([
+    prisma.listing.count({ where }),
+    prisma.listing.findMany({
+      where,
+      orderBy: [ORDER[q.sort], { id: "desc" }],
+      skip: (q.page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      include: { photos: { orderBy: { position: "asc" }, take: 1 }, facilities: { include: { facility: true } } },
+    }),
+  ]);
+  res.json({
+    listings: listings.map(({ contactPhone, ...l }) => shape({ ...l, owner: undefined })),
+    total,
+    page: q.page,
+    pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+  });
+});
 
 router.post("/", requireRole("owner", "admin"), async (req, res) => {
   const d = parseListing(req.body, res);

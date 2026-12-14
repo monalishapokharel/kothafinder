@@ -2,13 +2,13 @@
 
 A room and flat finder for Kathmandu Valley. Owners post rooms, renters search and filter them on a map, and an admin approves listings before they go public.
 
-> Work in progress. Done: setup and deployment, accounts (sign up, log in, roles), listings with photos. Next: search and map.
+> Work in progress. Done: setup and deployment, accounts (sign up, log in, roles), listings with photos, search with filters and a map. Next: favourites, messages and admin approval.
 
 ## Tech stack
 
 | Part | Tools |
 | --- | --- |
-| Frontend | React 19, Vite, Tailwind CSS 4, React Router |
+| Frontend | React 19, Vite, Tailwind CSS 4, React Router, Leaflet + OpenStreetMap |
 | Backend | Node.js 22, Express 5, Helmet |
 | Database | PostgreSQL (Neon) with Prisma 7 |
 | Images | Cloudinary (signed direct uploads) |
@@ -61,6 +61,7 @@ npm test
 | POST | `/api/auth/login` | Log in, sets login cookie |
 | POST | `/api/auth/logout` | Clear login cookie |
 | GET | `/api/auth/me` | Current user, or `null` |
+| GET | `/api/listings` | Search approved listings: `area`, `type`, `minRent`, `maxRent`, `facilities=1,3`, `sort` (`newest`, `price_asc`, `price_desc`), `page` |
 | GET | `/api/facilities` | Facility options (water, parking, wifi...) |
 | POST | `/api/listings` | Owner creates a listing (starts as `pending`) |
 | GET | `/api/listings/mine` | Owner's own listings, any status |

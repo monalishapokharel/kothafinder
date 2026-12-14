@@ -2,6 +2,7 @@ import { Routes, Route, Link } from "react-router";
 import Home from "./pages/Home.jsx";
 import Login from "./pages/Login.jsx";
 import Signup from "./pages/Signup.jsx";
+import Search from "./pages/Search.jsx";
 import ListingForm from "./pages/ListingForm.jsx";
 import ListingDetail from "./pages/ListingDetail.jsx";
 import MyListings from "./pages/MyListings.jsx";
@@ -19,6 +20,7 @@ export default function App() {
           <Link to="/" className="text-lg font-semibold text-emerald-700">KothaFinder</Link>
           {!loading && (
             <nav className="flex items-center gap-4 text-sm">
+              <Link to="/search" className="text-emerald-700 hover:underline">Find a room</Link>
               {user ? (
                 <>
                   {OWNERS.includes(user.role) && (
@@ -44,6 +46,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
+          <Route path="/search" element={<Search />} />
           <Route path="/my-listings" element={<RequireRole roles={OWNERS}><MyListings /></RequireRole>} />
           <Route path="/listings/new" element={<RequireRole roles={OWNERS}><ListingForm /></RequireRole>} />
           <Route path="/listings/:id/edit" element={<RequireRole roles={OWNERS}><ListingForm /></RequireRole>} />

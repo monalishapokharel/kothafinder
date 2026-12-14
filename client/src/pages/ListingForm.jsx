@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { api } from "../api.jsx";
 import { inputCls } from "../components/AuthForm.jsx";
 import PhotoUploader from "../components/PhotoUploader.jsx";
+
+const LocationPicker = lazy(() => import("../components/Maps.jsx").then((m) => ({ default: m.LocationPicker })));
 
 const AREAS = [
   "Baneshwor", "Baluwatar", "Bhaktapur", "Boudha", "Chabahil", "Dhapasi", "Jawalakhel", "Jhamsikhel",
@@ -20,6 +22,7 @@ export default function ListingForm() {
   const [form, setForm] = useState(EMPTY);
   const [photos, setPhotos] = useState([]);
   const [facilityIds, setFacilityIds] = useState([]);
+  const [spot, setSpot] = useState({ lat: null, lng: null });
   const [facilities, setFacilities] = useState([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -39,6 +42,7 @@ export default function ListingForm() {
         });
         setPhotos(l.photos);
         setFacilityIds(l.facilities.map((f) => f.id));
+        setSpot({ lat: l.lat, lng: l.lng });
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
@@ -53,7 +57,7 @@ export default function ListingForm() {
     setError("");
     setBusy(true);
     try {
-      const body = { ...form, rentNpr: Number(form.rentNpr), facilityIds, photos };
+      const body = { ...form, rentNpr: Number(form.rentNpr), facilityIds, photos, ...spot };
       const { listing } = id
         ? await api(`listings/${id}`, { method: "PATCH", body })
         : await api("listings", { method: "POST", body });
@@ -109,6 +113,10 @@ export default function ListingForm() {
         <input className={inputCls} value={form.address} onChange={set("address")} required maxLength={200}
           placeholder="Jhamsikhel-3, Lalitpur, near the main chowk" />
       </Labeled>
+
+      <Suspense fallback={<div className="h-72 animate-pulse rounded-lg bg-stone-200" />}>
+        <LocationPicker value={spot} onChange={setSpot} />
+      </Suspense>
 
       <Labeled label="Description">
         <textarea className={`${inputCls} min-h-32`} value={form.description} onChange={set("description")}

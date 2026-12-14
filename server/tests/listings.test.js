@@ -9,7 +9,7 @@ process.env.CLOUDINARY_API_KEY = "key123";
 process.env.CLOUDINARY_API_SECRET = "shh";
 
 const db = vi.hoisted(() => ({
-  listing: { create: vi.fn(), findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn(), delete: vi.fn() },
+  listing: { create: vi.fn(), findUnique: vi.fn(), findMany: vi.fn(), count: vi.fn(), update: vi.fn(), delete: vi.fn() },
   listingPhoto: { deleteMany: vi.fn() },
   listingFacility: { deleteMany: vi.fn() },
   facility: { findMany: vi.fn() },
@@ -157,5 +157,45 @@ describe("POST /api/uploads/sign", () => {
       .digest("hex");
     expect({ signature, cloudName, apiKey }).toEqual({ signature: expected, cloudName: "demo", apiKey: "key123" });
     expect(JSON.stringify(res.body)).not.toContain("shh");
+  });
+});
+
+describe("GET /api/listings (search)", () => {
+  it("searches approved listings with filters, sort and paging", async () => {
+    db.listing.count.mockResolvedValue(13);
+    db.listing.findMany.mockResolvedValue([stored({ status: "approved" })]);
+    const res = await request(app).get(
+      "/api/listings?area=jhamsi&type=room&minRent=5000&maxRent=20000&facilities=1,3&sort=price_asc&page=2"
+    );
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ total: 13, page: 2, pages: 2 });
+    expect(res.body.listings[0]).not.toHaveProperty("contactPhone");
+    const args = db.listing.findMany.mock.calls[0][0];
+    expect(args.where).toEqual({
+      status: "approved",
+      area: { contains: "jhamsi", mode: "insensitive" },
+      type: "room",
+      rentNpr: { gte: 5000, lte: 20000 },
+      AND: [{ facilities: { some: { facilityId: 1 } } }, { facilities: { some: { facilityId: 3 } } }],
+    });
+    expect(args.orderBy[0]).toEqual({ rentNpr: "asc" });
+    expect(args.skip).toBe(12);
+  });
+
+  it("rejects bad filters", async () => {
+    expect((await request(app).get("/api/listings?sort=random")).status).toBe(400);
+  });
+});
+
+describe("listing location", () => {
+  it("accepts a pin inside Nepal and rejects one outside or half set", async () => {
+    db.listing.create.mockResolvedValue(stored());
+    const ok = await request(app).post("/api/listings").set("Cookie", OWNER).send({ ...body, lat: 27.68, lng: 85.31 });
+    expect(ok.status).toBe(201);
+    expect(db.listing.create.mock.calls[0][0].data).toMatchObject({ lat: 27.68, lng: 85.31 });
+    const far = await request(app).post("/api/listings").set("Cookie", OWNER).send({ ...body, lat: 51.5, lng: -0.1 });
+    expect(far.status).toBe(400);
+    const half = await request(app).post("/api/listings").set("Cookie", OWNER).send({ ...body, lat: 27.68 });
+    expect(half.status).toBe(400);
   });
 });

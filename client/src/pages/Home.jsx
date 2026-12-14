@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useAuth } from "../auth.jsx";
 
 const AREAS = ["Lalitpur", "Kathmandu", "Bhaktapur", "Kirtipur", "Baneshwor", "Jhamsikhel"];
@@ -12,6 +12,13 @@ const STEPS = [
 
 export default function Home() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+
+  function search(e) {
+    e.preventDefault();
+    const area = new FormData(e.currentTarget).get("area").trim();
+    navigate(area ? `/search?area=${encodeURIComponent(area)}` : "/search");
+  }
 
   return (
     <>
@@ -27,6 +34,21 @@ export default function Home() {
             Search rooms by rent, area and facilities, see them on a map, and talk to owners directly.
           </p>
 
+          <form onSubmit={search} className="mt-8 flex max-w-xl overflow-hidden rounded-lg border border-stone-300 bg-white shadow-sm">
+            <input name="area" placeholder="Search by area, e.g. Jhamsikhel" aria-label="Area"
+              className="min-w-0 flex-1 px-4 py-3 focus:outline-none" />
+            <button className="bg-emerald-700 px-5 font-medium text-white hover:bg-emerald-800">Search</button>
+          </form>
+
+          <div className="mt-4 flex flex-wrap gap-2 text-sm">
+            {AREAS.map((a) => (
+              <Link key={a} to={`/search?area=${encodeURIComponent(a)}`}
+                className="rounded-full bg-white px-3 py-1 text-stone-600 shadow-sm hover:text-emerald-700">
+                {a}
+              </Link>
+            ))}
+          </div>
+
           <div className="mt-8 flex flex-wrap gap-3">
             {user && ["owner", "admin"].includes(user.role) ? (
               <Link
@@ -37,7 +59,7 @@ export default function Home() {
               </Link>
             ) : user ? (
               <p className="rounded-md bg-white px-4 py-2.5 text-stone-700 shadow-sm">
-                Welcome, {user.name}. Search is coming soon.
+                Welcome back, {user.name}.
               </p>
             ) : (
               <>
@@ -57,13 +79,6 @@ export default function Home() {
             )}
           </div>
 
-          <div className="mt-8 flex flex-wrap gap-2 text-sm">
-            {AREAS.map((a) => (
-              <span key={a} className="rounded-full bg-white px-3 py-1 text-stone-600 shadow-sm">
-                {a}
-              </span>
-            ))}
-          </div>
         </div>
       </section>
 
