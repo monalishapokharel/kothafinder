@@ -67,7 +67,7 @@ export default function Inbox() {
   return (
     <section className="mx-auto max-w-6xl px-4 py-8">
       <h1 className="text-2xl font-semibold">Messages</h1>
-      <div className="mt-6 grid overflow-hidden rounded-lg border border-stone-200 bg-white md:grid-cols-[18rem_1fr]">
+      <div className="mt-6 grid grid-cols-1 overflow-hidden rounded-xl border border-stone-200 bg-white md:grid-cols-[18rem_minmax(0,1fr)]">
         <ul className={`divide-y divide-stone-100 border-stone-200 md:border-r ${open ? "hidden md:block" : ""}`}>
           {threads?.length === 0 && (
             <li className="p-6 text-sm text-stone-600">
@@ -95,7 +95,7 @@ export default function Inbox() {
           })}
         </ul>
 
-        <div className={`flex min-h-[28rem] flex-col ${open ? "" : "hidden md:flex"}`}>
+        <div className={`flex min-h-[28rem] min-w-0 flex-col ${open ? "" : "hidden md:flex"}`}>
           {!open && <p className="m-auto text-sm text-stone-500">Choose a conversation</p>}
           {open && thread && (
             <>
