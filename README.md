@@ -11,7 +11,6 @@ A room and flat finder for Kathmandu Valley. Owners post rooms with photos and a
 
 Or use the **Demo renter** and **Demo owner** buttons on the login page. The demo uses 20 sample listings with made-up details and illustrated photos; they are marked "Sample" in the app. There is no public admin login, so the admin page is shown in the screenshots below.
 
-> The API runs on Render's free plan, which sleeps when idle. The first request after a quiet spell can take up to a minute.
 
 ![Home page](docs/screenshots/home.jpg)
 
@@ -37,7 +36,7 @@ Or use the **Demo renter** and **Demo owner** buttons on the login page. The dem
 ```mermaid
 flowchart LR
   B[Browser<br/>React app] -- "/api/*" --> V[Vercel<br/>static site + rewrite]
-  V --> R[Render<br/>Express API]
+  V --> R[Vercel function<br/>Express API]
   R --> N[(Neon<br/>PostgreSQL)]
   B -- signed upload --> C[Cloudinary<br/>photos]
   B -- map tiles --> O[OpenStreetMap]
@@ -53,7 +52,7 @@ flowchart LR
 | Images | Cloudinary (signed direct uploads) |
 | Validation | Zod |
 | Tests | Vitest, Supertest |
-| Hosting | Vercel (client), Render (API), Neon (database) |
+| Hosting | Vercel (client and API), Neon (database) |
 
 ```
 kothafinder/
@@ -61,7 +60,7 @@ kothafinder/
   server/   Express API, Prisma schema, tests
 ```
 
-The client calls the API at `/api/...` on its own domain. In development Vite forwards these calls to `localhost:4000`. In production a Vercel rewrite forwards them to the Render API. Because of this the API needs no CORS setup, and the login cookie (added in week 2) stays first-party.
+The client calls the API at `/api/...` on its own domain. In development Vite forwards these calls to `localhost:4000`. In production a Vercel rewrite forwards them to the API project. Because of this the API needs no CORS setup, and the login cookie (added in week 2) stays first-party.
 
 ## Run it locally
 
@@ -141,12 +140,9 @@ Log out and in again so the new role is in your login cookie.
 ## Deployment
 
 1. **Neon**: create a project and a database called `kothafinder`. Copy the pooled connection string into `DATABASE_URL` and the direct one into `DIRECT_URL`.
-2. **Render**: create a Web Service from this repo with these settings:
-   - Root directory: `server`
-   - Build command: `npm ci && npm run build` (this generates the Prisma client and runs migrations)
-   - Start command: `npm start`
-   - Health check path: `/api/health`
-   - Environment: `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `NODE_ENV=production`, `NODE_VERSION=22`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
-3. **Vercel**: import the repo and set the root directory to `client`. If your Render URL is not `kothafinder-api.onrender.com`, change it in `client/vercel.json`.
+2. **Vercel (API)**: import the repo and set the root directory to `server`. `server/vercel.json` holds the build settings.
+   - Environment: `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
+   - Check it at `/api/health/db`, which should show `"db":"ok"`.
+3. **Vercel (client)**: import the repo again as a second project and set the root directory to `client`. If your API address is not `kothafinder-api.vercel.app`, change it in `client/vercel.json`.
 
-Render's free plan puts the API to sleep when it's idle, so the first request after a quiet spell can take up to a minute.
+The API runs as a serverless function in Singapore, next to the database.
