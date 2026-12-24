@@ -4,5 +4,6 @@ dist/
 .env.*
 !.env.example
 server/src/generated/
+server/api/_app.js
 .DS_Store
 *.log
